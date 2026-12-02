@@ -79,6 +79,7 @@ Authorization: Bearer <platform_access_token>
   "prompt": "Review last week's support tickets and draft a summary of recurring issues.",
   "skill_ref": "weekly-report",
   "model": "anthropic/claude-opus-4.8",
+  "model_options": { "service_tier": "flex", "reasoning_effort": "medium" },
   "approval_mode": "deferred_human"
 }
 ```
@@ -90,6 +91,7 @@ Authorization: Bearer <platform_access_token>
 | `prompt` | Yes | The task instructions for the agent. |
 | `skill_ref` | No | Name or slug of an existing [project skill](/platform/projects). Validated against the project at submit time (404 if not found); the agent is required to load it before starting the task. |
 | `model` | No | OpenRouter model id from [`GET /agent-models`](/widget/agent/model-selection#available-models), or a [model profile](/administration/model-profiles) id (`profile/<id>`) to pick a model per request. Unsupported values are ignored (the agent's default model is used) and return a `model_warning`, as does any `model` while OpenRouter's catalog is unavailable. [Worker agents](/widget/agent/worker-agents) the agent delegates to run on this model too, unless you pass `subassistant_model`. |
+| `model_options` | No | `service_tier`, `optimize_for` and `reasoning_effort` for the task's model: the one you pass, or the agent's default model when you pass none. They behave as they do for [widget sessions](/widget/agent/model-selection#service-tier-and-optimize-for), including on a model profile. Unknown fields or values return `422`. |
 | `subassistant_model` | No | Model for the task's [worker agents](/widget/agent/worker-agents). Unsupported values are ignored and return a `subassistant_model_warning`. |
 | `subassistants` | No | [Worker agent definitions](/widget/agent/worker-agents#defining-worker-agents) the agent can delegate to. Problems that don't stop the task, such as an unsupported model, come back in `subassistant_warnings`. |
 | `approval_mode` | No | How tools configured to require approval are handled: `exclude` (default), `human`, `deferred_human`, or `auto_approve`. See [Tool Approval](#tool-approval). |
@@ -102,9 +104,12 @@ Authorization: Bearer <platform_access_token>
   "task_id": "f55a0be6-dd20-4f37-96c8-b7b8119797ba",
   "status": "PENDING",
   "model": "anthropic/claude-opus-4.8",
-  "model_warning": null
+  "model_warning": null,
+  "model_options": { "service_tier": "flex", "optimize_for": null, "reasoning_effort": "medium" }
 }
 ```
+
+`model_options` is what the task stores and runs with, or `null` for the defaults. The status response below returns it too.
 
 ## Poll for Status
 
@@ -117,6 +122,7 @@ Authorization: Bearer <platform_access_token>
 {
   "task_id": "f55a0be6-dd20-4f37-96c8-b7b8119797ba",
   "status": "COMPLETED",
+  "model_options": { "service_tier": "flex", "optimize_for": null, "reasoning_effort": "medium" },
   "report": "Reviewed 142 tickets. Drafted a summary covering the 3 most common issues...",
   "result": { "text": "...", "tool_calls_made": 18, "hit_iteration_limit": false },
   "error": null,
@@ -137,6 +143,8 @@ Authorization: Bearer <platform_access_token>
 | `FAILED` | The task errored after exhausting its retries; see `error`. |
 
 Poll on an interval that suits your task length (for example, every few seconds). The `report` field contains the agent's own summary of what it completed versus what it could not.
+
+To see what a task cost and which models answered, read its chat with [`GET /assistants/sessions/{session_id}/messages`](/cookbooks/get-session-messages#message-usage): each run's last assistant message carries its [usage](/cookbooks/get-session-messages#message-usage).
 
 ## Continue a Completed Task
 

@@ -148,6 +148,55 @@ You can also grab a single session ID from the **Session Logs** page in the Cayl
 The full request and response schema for these endpoints is browsable in the interactive API reference at [https://developers.caylex.ai](https://developers.caylex.ai).
 </Tip>
 
+### Message usage
+
+The last assistant message of each agent turn has a `usage` field: what every model request in that turn cost, which model answered it, and at what reasoning effort and speed tier. Other messages, and turns from before usage was recorded, have `usage: null`. Add these up to get a session's cost, without diffing your wallet balance.
+
+```json
+{
+  "message_id": "a67ce488-eb9a-4ef7-acb4-efe8b121be5c",
+  "role": "assistant",
+  "usage": {
+    "input_tokens": 23255,
+    "output_tokens": 4,
+    "cost_usd": 0.0079977,
+    "calls": [
+      {
+        "loop": "assistant",
+        "model": "openrouter/auto",
+        "answered_model": "z-ai/glm-5.3",
+        "provider": "Alibaba",
+        "reasoning_effort": null,
+        "service_tier": "priority",
+        "input_tokens": 23255,
+        "cache_read_tokens": 23040,
+        "cache_write_tokens": 0,
+        "output_tokens": 4,
+        "cost_usd": 0.0079977,
+        "cache_write_ttl": "5m"
+      }
+    ],
+    "subassistants_running": 0
+  }
+}
+```
+
+| Field | Description |
+| --- | --- |
+| `input_tokens`, `output_tokens`, `cost_usd` | Totals for the turn. A total is left out when any request didn't report it, rather than understated. |
+| `calls` | One entry per model request: the agent's own, its [worker agents'](/widget/agent/worker-agents) and context compaction (`loop`). A value the gateway didn't report is `null`. |
+| `calls[].model` | The model the request asked for: `openrouter/auto` when a [model profile](/administration/model-profiles) routed it. |
+| `calls[].answered_model` | The model that answered. On a profile, this is the model its router picked. |
+| `calls[].reasoning_effort` | The effort the request sent, or `null` when none was set or a profile's router chose it. |
+| `calls[].service_tier` | The speed tier that served the request, which can differ from the one you asked for: a model without that tier is served at its standard tier. |
+| `calls[].input_tokens` | Every prompt token, cache reads and writes included. |
+| `subassistants_running` | Worker agents still running when the turn ended. Requests they make later aren't included. |
+
+Usage is recorded for widget and API chat turns, including turns that fail or are cancelled, and for [background tasks](/background-tasks/agent-tasks). You can also get it as each turn ends:
+
+- **Streaming chat:** the stream's `done` event carries the same `usage`, plus `message_id`, the message that stores it. A turn that fails reports its usage on the `error` event.
+- **Chat widget:** the `onTurnComplete` callback (chat widget 0.1.43 and later) receives `{ status, usage, sessionId, messageId }`. `status` is `failed` for a turn that ended on an error; its requests were still billed. See [Widget props](/widget/agent/props).
+
 ## `raw` vs `resolved`
 
 The agent talks to the Caylex Navigator through **meta-tools** (`suggest_tools`, `get_tool_schemas`, `invoke_tools`, `list_skills`, …). `invoke_tools` is the one that runs the real downstream tools.

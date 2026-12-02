@@ -142,6 +142,7 @@ Session init happens before any chat exists, so Caylex holds the definitions unt
 ## Writing Good Definitions
 
 - **Make `when_to_use` decisive.** The agent chooses from it alone. "Looking up invoices and payment status. Not for creating invoices." works better than "A billing assistant."
+- **Claim work only when you want it handed over.** The agent normally does one- or two-step work itself, since starting a worker takes time. When a `when_to_use` claims a kind of work, such as "Take every read-only lookup.", the agent hands it to that worker even when it's a single step, and gives the worker all the claimed steps it needs at once. Each handoff adds a few seconds or more.
 - **Keep roles distinct.** Overlapping workers make the agent's choice harder; say what each one is *not* for.
 - **Put the how in `system_prompt`.** Formatting rules, which systems to use and what to report back belong there, not in `when_to_use`.
 - **Use a smaller model for narrow lookups.** Focused workers often do well on a faster, cheaper model than the main agent.

@@ -13,7 +13,7 @@ Alongside the model you can pass `model_options` to choose a [service tier and w
 The model is chosen server-side, at the same place you already start a session: the `POST /widget/agent-session-init` call. Caylex checks the requested model against [OpenRouter's model catalog](#available-models), signs it into the short-lived widget token, and the agent uses it for the turns the widget sends with that token.
 
 <Note>
-The model is selected by **your backend** when it mints the session token. The widget package (browser) does not choose the model, and there is no widget prop for it. This keeps model choice under your control and out of the browser.
+The model is selected by **your backend** when it mints the session token. The widget package (browser) does not choose the model, and there is no widget prop for it. This keeps model choice under your control and out of the browser. To change it per message, your backend mints a new token; see [Choosing the Model per Message](#choosing-the-model-per-message).
 </Note>
 
 Each token is minted for one `user_email`, so you can give different users different models, for example a larger model for users on a premium plan.
@@ -47,6 +47,33 @@ Each turn runs on the model in the token the widget sends with it. When the widg
 - Switching to a model with a smaller context window can compact the conversation on the next turn. Caylex summarizes older turns to fit, and in very long sessions the oldest detail can be dropped from the summary.
 - Reasoning a model saved during earlier tool calls is only sent back to that model, never to the one you switch to.
 - [Agent tasks](/background-tasks/agent-tasks) and [data sync](/background-tasks/data-sync) runs keep the model they started with.
+
+### Choosing the Model per Message
+
+To pick the model or `model_options` for each message, for example a larger model or a higher reasoning effort for a harder question, use the widget's `onBeforeSend` callback (chat widget 0.1.44 and later). It gets the user's message right before the widget sends it. Have your backend mint a token for the model you want and return it:
+
+```tsx
+<CaylexChatWidget
+  apiBaseUrl="https://api.caylex.ai/api/v1/assistants/"
+  widgetToken={token}
+  onBeforeSend={async (message) => {
+    // Your backend decides, then calls POST /widget/agent-session-init.
+    const res = await fetch("/api/caylex/token", {
+      method: "POST",
+      body: JSON.stringify({ message }),
+    });
+    const { token } = await res.json();
+    return { widgetToken: token };
+  }}
+/>
+```
+
+- The returned token sends this message and stays the widget's token for later ones. Return nothing to keep the current token.
+- The browser still never names a model: your backend mints the token.
+- The widget waits for the callback before it sends, so a call to your backend on every message adds its latency to each one. Return nothing when the model and options haven't changed.
+- If the callback throws or rejects, or returns an empty token, the message isn't sent: the chat says so and the error goes to `onError`. To send with the current token instead, catch the error in your callback and return nothing.
+- Switching to a different model starts a fresh prompt cache, so that message's input costs more. A different `reasoning_effort` on the same model does too.
+- It runs for typed messages, sample queries, queued follow-ups (when they're sent) and the `sendMessage` handle, not for live voice.
 
 [Worker agents](/widget/agent/worker-agents), the sub-agents the agent delegates work to, run on `subassistant_model` when you pass one. Otherwise they run on the session's model when you chose one, or on their own default model when you didn't. A [worker agent definition](/widget/agent/worker-agents#defining-worker-agents) can also set its own model, which takes precedence over all of these.
 
@@ -87,7 +114,7 @@ With a `service_tier` set, the tier is applied first: its endpoints are tried be
 
 Requests are billed at the rate of the tier that actually served them. Not every model offers flex, priority or ultrafast capacity; a model without the chosen tier is served at the standard tier (or as `priority`, for `ultrafast`).
 
-- `model_options` are ignored when the session's model is a [model profile](/administration/model-profiles), whether you pass it or it's the agent's default model: a profile sets its own service tier and `optimize_for`, and uses each model's default reasoning effort. The response's `model_options` is then `null`.
+- When the session's model is a [model profile](/administration/model-profiles), whether you pass it or it's the agent's default model, the `service_tier` and `optimize_for` you pass override the profile's own; leave one out to keep the profile's. `reasoning_effort` is ignored on a profile: its router picks the effort for each request along with the model.
 - Unknown fields or values return `422`.
 
 ### Reasoning Effort
@@ -120,7 +147,7 @@ Requests are billed at the rate of the tier that actually served them. Not every
 | --- | --- |
 | `model` | The model selected for the session, or `null` when no override applies — either no `model` was requested, or the requested model was unsupported and ignored. In both cases a new session uses the agent's default model. For a session that's already running, see [Changing the Model Mid-Session](#changing-the-model-mid-session). |
 | `model_warning` | `null` on success. Set to a message when the requested model was ignored: it says why and points to `GET /agent-models` and this page. |
-| `model_options` | The service tier, `optimize_for` and reasoning effort the session uses, or `null` for the defaults (also when the session's model is a model profile, which sets its own). |
+| `model_options` | The service tier, `optimize_for` and reasoning effort the session uses, or `null` for the defaults. On a model profile, the effective `service_tier` and `optimize_for` (yours, or else the profile's own), with `reasoning_effort` `null`. |
 | `subassistant_model` | The worker agent model applied, or `null` when none was requested or it was ignored. |
 | `subassistant_model_warning` | Set when the requested `subassistant_model` was ignored. |
 | `subassistant_model_options` | The service tier, `optimize_for` and reasoning effort applied to `subassistant_model`, or `null`. |
@@ -326,9 +353,7 @@ The chat widget's design space in the Caylex app has a **Model** picker, with **
 
 The same models work outside the widget:
 
-- **[Background tasks](/background-tasks/agent-tasks)**: pass `model` on `POST /agent-task`. A model that isn't on the list is ignored with a `model_warning`, as it is on session-init.
-- **[Data Sync](/background-tasks/data-sync)**: save `model` on the sync config. Every task a trigger starts runs on it. Saving a model that isn't on the list returns `422`. If a saved model later drops off the list, a trigger runs the tasks on the agent's default model and returns a `model_warning`.
+- **[Background tasks](/background-tasks/agent-tasks)**: pass `model` and `model_options` on `POST /agent-task`. A model that isn't on the list is ignored with a `model_warning`, as it is on session-init.
+- **[Data Sync](/background-tasks/data-sync)**: save `model` on the sync config, and pass `model_options` when you trigger it. Every task a trigger starts runs on them. Saving a model that isn't on the list returns `422`. If a saved model later drops off the list, a trigger runs the tasks on the agent's default model and returns a `model_warning`.
 
-In both cases, subassistants follow the chosen model, as they do in widget sessions.
-
-Background tasks and sync configs don't take `model_options`. To set a service tier or `optimize_for` for them, pass a [model profile](/administration/model-profiles) as the `model`: the profile's own settings apply. They run at the model's default reasoning effort.
+In both cases, subassistants follow the chosen model, as they do in widget sessions, and `model_options` behave as they do on session-init, including on a model profile.
