@@ -39,6 +39,8 @@ All props are optional unless noted. `apiBaseUrl` and `widgetToken` are required
 | `onSessionCreated` | — | Invoked with the session ID when a new chat session is created |
 | `onSessionChanged` | — | Invoked with `{ sessionId, sessionType }` whenever the active session or session view changes |
 | `onExpandedChange` | — | Invoked with `true` for full mode and `false` for compact mode |
+| `onTurnComplete` | — | Invoked with `{ status, usage, sessionId, messageId? }` when an agent turn ends: each model request's model, effort, served speed tier, tokens and cost. `status` is `completed` or `failed`. Not called when the user clicks Stop. See [Message usage](/cookbooks/get-session-messages#message-usage). Requires chat widget 0.1.43 or later. |
+| `onBeforeSend` | — | Invoked with the user's message right before it's sent. Return `{ widgetToken }` with a token your backend minted to send it with a different model or `model_options`, or nothing to keep the current token. If it throws, the message isn't sent. See [Choosing the Model per Message](/widget/agent/model-selection#choosing-the-model-per-message). Requires chat widget 0.1.44 or later. |
 
 <Note>
 The current widget prop is still named `agentInstanceId` for compatibility. It refers to the Caylex navigator instance.
