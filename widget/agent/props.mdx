@@ -75,8 +75,6 @@ Set `backgroundStyle` to `frosted` to make the chat window slightly see-through.
 
 </CodeGroup>
 
-- **Keep the containers around the widget transparent.** If the widget sits inside a popup or panel with its own solid background, that background is all the widget can blur, so it looks solid. Give those containers `background: transparent`. To match the widget, a header above it can use the same tint over a `backdrop-filter` blur.
-- **Text color follows the tint.** The widget picks dark or light text for how the tint looks over a light page in light mode and a dark page in dark mode, so mid-tone tints stay readable.
-- **Menus stay opaque.** Popovers, the saved-sessions drawer, and artifact previews keep a solid `backgroundColor` so their text is readable over chat content.
+Keep the containers around the widget transparent. If the widget sits inside a popup or panel with its own solid background, that background is all the widget can blur, so it looks solid.
 
-Frosted backgrounds require `@caylex/chat-widget` 0.1.48 or later, and aren't available in the iOS SDK yet. They use the CSS `backdrop-filter` property, which all current major browsers support.
+Frosted backgrounds require `@caylex/chat-widget` 0.1.48 or later, and aren't available in the iOS SDK yet.
