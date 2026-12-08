@@ -13,7 +13,8 @@ All props are optional unless noted. `apiBaseUrl` and `widgetToken` are required
 | `userName` | — | Display name shown in the welcome greeting |
 | `sampleQueries` | `[]` | Starter queries displayed on the welcome screen |
 | `primaryColor` | `#3F58CF` | Accent color for buttons, links, and highlights |
-| `backgroundColor` | `#FFFFFF` | Chat window background |
+| `backgroundColor` | `#FFFFFF` | Chat window background. With a frosted background, the tint of the window; defaults to `#FCFCFC` |
+| `backgroundStyle` | `solid` | `solid` or `frosted`. See [Frosted background](#frosted-background). |
 | `theme` | `light` | Active color scheme (`light` or `dark`) |
 | `darkPrimaryColor` | — | Primary color override for dark mode |
 | `darkBackgroundColor` | — | Background override for dark mode |
@@ -45,3 +46,35 @@ All props are optional unless noted. `apiBaseUrl` and `widgetToken` are required
 <Note>
 The current widget prop is still named `agentInstanceId` for compatibility. It refers to the Caylex navigator instance.
 </Note>
+
+## Frosted background
+
+Set `backgroundStyle` to `frosted` to make the chat window slightly see-through. The page behind the widget shows through, blurred, under a tint of `backgroundColor`, or `darkBackgroundColor` in dark mode. Without a `backgroundColor`, the tint is a near-white `#FCFCFC`.
+
+<CodeGroup>
+
+```tsx React
+<CaylexChatWidget
+  apiBaseUrl="https://api.caylex.ai/api/v1/assistants/"
+  widgetToken={token}
+  refreshToken={refreshToken}
+  backgroundStyle="frosted"
+/>
+```
+
+```html Script Tag
+<script>
+  window.CaylexChat.render(document.getElementById('caylex-chat'), {
+    apiBaseUrl: 'https://api.caylex.ai/api/v1/assistants/',
+    widgetToken: token,
+    refreshToken: fetchWidgetToken,
+    backgroundStyle: 'frosted',
+  });
+</script>
+```
+
+</CodeGroup>
+
+Keep the containers around the widget transparent. If the widget sits inside a popup or panel with its own solid background, that background is all the widget can blur, so it looks solid.
+
+Frosted backgrounds require `@caylex/chat-widget` 0.1.48 or later, and aren't available in the iOS SDK yet.
