@@ -10,7 +10,7 @@ Embed the Agent Widget in your iOS app with `CaylexChatView`. The Swift package 
 
 - iOS 16.4 or later
 - Xcode with Swift tools 6.0 or later
-- A Caylex navigator and an authenticated backend that can [mint widget tokens](/widget/overview#mint-a-widget-token)
+- A Caylex navigator and an authenticated backend that can [mint widget tokens](/widget/agent/embed#mint-a-widget-token)
 
 ## Add the Swift package
 
@@ -50,7 +50,7 @@ Microphone access is requested when the user activates a voice control.
 
 ## Obtain a widget token
 
-Use the same [backend token-minting flow](/widget/overview#mint-a-widget-token) as the web widget:
+Use the same [backend token-minting flow](/widget/agent/embed#mint-a-widget-token) as the web widget:
 
 1. Your iOS app requests a token from your authenticated backend.
 2. Your backend calls Caylex's `POST /api/v1/widget/agent-session-init` with the platform token, navigator API key, and the signed-in user's email.

@@ -1,0 +1,106 @@
+---
+title: "Agent Configs"
+description: "Save model and worker settings once, then select them when your backend mints a widget token."
+icon: "sliders"
+---
+
+An **Agent Config** is a named set of defaults for the agent's model, model options, and worker agents. Use one when several integrations need the same settings or when you want to change defaults without redeploying your app.
+
+Configs belong to your tenant. They don't contain conversation history, workspace files, or credentials. The navigator key and authenticated user still determine which connections are available.
+
+## Create a config
+
+In **Embedded AI → Agent Configs**, create a config named **Launch research**. Choose a model for the agent and, optionally, a different default for its workers. Add [worker definitions](/widget/agent/worker-agents#defining-worker-agents) for specialized work.
+
+You can also create the config from your backend. This example assumes `CAYLEX_PLATFORM_TOKEN` is set in the server environment.
+
+```bash
+curl --fail-with-body https://api.caylex.ai/api/v1/agent-configs \
+  -H "Authorization: Bearer $CAYLEX_PLATFORM_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Launch research",
+    "model": "anthropic/claude-sonnet-4.5",
+    "subassistant_model": "openai/gpt-5.4-mini",
+    "subassistants": [
+      {
+        "name": "pricing_researcher",
+        "when_to_use": "Compare public pricing and contract terms.",
+        "system_prompt": "Report the price, currency, billing period, and source for each plan."
+      }
+    ]
+  }'
+```
+
+Choose [available models](/widget/agent/model-selection#available-models) or [model profiles](/administration/model-profiles) for your tenant. Names must be unique within the tenant, ignoring case.
+
+## Use it in the widget
+
+Pass the config's `id` or `name` as `agent_config` on `POST /widget/agent-session-init`. Use the ID in production so renaming the config won't break your integration.
+
+```ts
+// Server-side only. Derive userEmail from your authenticated session.
+async function mintWidgetToken(userEmail: string) {
+  const response = await fetch("https://api.caylex.ai/api/v1/widget/agent-session-init", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.CAYLEX_PLATFORM_TOKEN}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      caylex_api_key: process.env.CAYLEX_NAVIGATOR_KEY,
+      user_email: userEmail,
+      agent_config: "Launch research",
+    }),
+  });
+  if (!response.ok) throw new Error(`Widget token request failed: ${response.status}`);
+  const { token } = await response.json();
+  return { token };
+}
+```
+
+The response includes the applied config's `id` and `name` under `agent_config`. An unknown config returns `404`. Pass only the widget token to the client and use the same config when [refreshing tokens](/widget/agent/embed#token-refresh). There is no `agent_config` React prop.
+
+## Override a setting
+
+Explicit request fields take precedence. For example, add `"subassistants": []` to the token request to omit the saved custom workers for a new chat while keeping the saved model settings. The built-in general-purpose worker remains available where worker delegation is supported.
+
+- `model` and `subassistant_model` each replace the corresponding saved model **and its options**. Supply new options alongside the override if needed.
+- `model_options` or `subassistant_model_options` alone replace that options object while keeping the saved model.
+- `subassistants` replaces the entire custom worker list. Definitions aren't merged by name.
+
+## How workspaces inherit settings
+
+```mermaid
+flowchart TD
+    C["Saved Agent Config"] --> T["Widget token"]
+    R["Explicit request overrides"] --> T
+    T --> M["Main Agent session"]
+    M --> A["Competitive research thread"]
+    M --> B["Launch email thread"]
+    A --> W["Pricing researcher"]
+```
+
+In an [Agent Workspace](/widget/agent/workspaces), the Main Agent coordinates threads. **A thread is not a worker.** Setting `subassistant_model` changes the default for workers, not the model used by each thread.
+
+1. **Main Agent:** starts with the token's model, or the navigator's configured model and then the platform default if no model is specified.
+2. **Threads:** copy the Main Agent's current model, options, and worker settings at creation. The Main Agent can specify a different model when starting a thread. There is no separate `thread_model` config field.
+3. **Workers:** use their own definition's model first, then `subassistant_model`, then the parent's explicitly selected model, then the worker type's default.
+
+With **Launch research**, both threads default to Claude Sonnet. The pricing researcher uses GPT-5.4 mini because its definition doesn't override the worker model.
+
+<Note>
+Editing a config doesn't rewrite existing sessions. A newly minted token can change the model and options on the next eligible [interactive turn](/widget/agent/model-selection#changing-the-model-mid-session). A thread with an explicit task model keeps that model. Worker definitions and worker model settings are captured at session creation. To use an updated worker setup throughout a workspace, mint a fresh token and create a new workspace.
+</Note>
+
+## Manage configs by API
+
+Use the same server-side authorization as above. Paths are relative to `https://api.caylex.ai/api/v1`.
+
+| Method and path | Result |
+| --- | --- |
+| `GET /agent-configs` | List tenant configs in `agent_configs`. |
+| `POST /agent-configs` | Create a config. |
+| `GET /agent-configs/{id}` | Read a config by ID. |
+| `PUT /agent-configs/{id}` | Replace a config. Include every setting you want to keep. |
+| `DELETE /agent-configs/{id}` | Delete the config. Update token requests that reference it first. |

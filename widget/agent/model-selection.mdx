@@ -10,6 +10,8 @@ Alongside the model you can pass `model_options` to choose a [service tier and w
 
 ## Overview
 
+To reuse the same settings across sessions, save an [Agent Config](/widget/agent/agent-configs) and pass its ID or name as `agent_config`. An explicit `model` in the request overrides the saved model and does not inherit its options. See [workspace model inheritance](/widget/agent/agent-configs#how-workspaces-inherit-settings) for the distinction between thread and worker models.
+
 The model is chosen server-side, at the same place you already start a session: the `POST /widget/agent-session-init` call. Caylex checks the requested model against [OpenRouter's model catalog](#available-models), signs it into the short-lived widget token, and the agent uses it for the turns the widget sends with that token.
 
 <Note>
@@ -39,7 +41,7 @@ Send the same `model` (and `model_options`) every time you mint a token for a us
 
 ### Changing the Model Mid-Session
 
-Each turn runs on the model in the token the widget sends with it. When the widget picks up a token minted for a different `model`, the session's next turn switches to that model and the conversation carries on. A turn that's already running finishes on the model it started with.
+For a session that follows the widget token, a token minted for a different `model` switches the next turn to that model. A turn that's already running finishes on the model it started with. Workspace threads started with a distinct model override keep that model.
 
 - If a later token has no `model`, a session on a model you chose goes back to the agent's default model.
 - If the later token's `model` was ignored (the response had a `model_warning`), the session keeps the model it's on, and its `model_options`.

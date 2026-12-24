@@ -8,6 +8,8 @@ Pending context lets your backend tell the agent what is happening in your appli
 
 Use pending context when the agent should be aware of app activity but should only act when the user asks for help. If you need the agent to respond to an event right away, send a [programmatic chat turn](/widget/agent/programmatic-chat-turns) instead.
 
+In an [Agent Workspace](/widget/agent/workspaces), target the specific conversation's session ID. App updates aren't broadcast to other threads. Main Agent instructions are different: they can reach a working thread between steps without waiting for the user to send a message.
+
 | | Pending context | Programmatic chat turn |
 | --- | --- | --- |
 | Runs the agent | No | Yes, synchronously |

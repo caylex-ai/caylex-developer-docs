@@ -95,7 +95,7 @@ A platform access token works across the workspace management endpoints. Some of
 | **Analytics** | `GET /insights/queries-processed`, `GET /insights/top-tools` (see [Query analytics with the Insights API](/cookbooks/query-insights-analytics)) |
 | **Tool security** | `GET /projects/{project_id}/tool-security/findings`, `GET /projects/{project_id}/tool-security/summary` |
 | **Navigators & servers** | `GET /navigators`, `GET /navigator-instances`, `GET /server-instances` |
-| **Widget tokens** | `POST /widget/mint-token` (see [Agent Widget](/widget/overview)) |
+| **Widget tokens** | `POST /widget/agent-session-init` (see [Embed the Agent Widget](/widget/agent/embed#mint-a-widget-token)) |
 
 <Tip>
 For the full REST API reference (every endpoint with its parameters, request bodies, and response schemas), see the [Caylex REST API documentation](https://developers.caylex.ai/). The machine-readable OpenAPI spec is also available at [`https://api.caylex.ai/api/v1/docs/openapi.yaml`](https://api.caylex.ai/api/v1/docs/openapi.yaml).
@@ -124,7 +124,7 @@ For complete, copy-pasteable workflows built on the Platform API — syncing ski
   <Card title="Server Authentication" icon="lock" href="/auth/server-authentication">
     See how your end users authenticate with external MCP servers.
   </Card>
-  <Card title="Agent Widget" icon="window-maximize" href="/widget/overview">
+  <Card title="Agent Widget" icon="window-maximize" href="/widget/agent/embed">
     Mint widget session tokens with your platform access token to embed a chat agent.
   </Card>
   <Card title="Connecting your agent" icon="plug" href="/integration/connecting">

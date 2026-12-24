@@ -1,0 +1,67 @@
+---
+title: "Agent Workspaces"
+description: "Organize ongoing work into conversations that share files, decisions, and published artifacts."
+icon: "folder-open"
+---
+
+Use a regular chat for a one-off question. Use a **workspace** when a user wants to return to a goal over time, keep separate conversations about it, and share selected material across them.
+
+For example, a product manager can research competitors and draft a launch email in separate threads. Both threads can read the same launch brief without the user attaching it twice.
+
+The [chat widget](/widget/agent/embed) includes Workspaces in **Chats**. There is no extra initialization prop. If your app pins an older widget, [update the widget](/widget/agent/embed#updating-widgets) to `0.1.55` or later.
+
+## Try a workspace
+
+1. Open the widget menu and select **Chats**. Click **+** beside **Workspaces** and name the workspace **Spring launch**.
+2. Under **Workspace Context**, click **+** to upload `Launch brief.pdf`.
+3. Open **Main Agent** and ask: *Start a competitive research thread and a launch email thread. Have both read Launch brief.pdf. Use the research to check the email's pricing claims.*
+4. Open **Competitive research** and ask a follow-up directly: *Which prices require an annual contract?* Return to **Main Agent** when you want to coordinate work across threads.
+
+## Who does what?
+
+```mermaid
+flowchart TD
+    M["Main Agent"] -->|Delegates| R["Competitive research"]
+    M -->|Delegates| E["Launch email"]
+    R -->|Reports findings| M
+    E -->|Reports findings| M
+    R --> A["Worker: check pricing"]
+    R --> B["Worker: check contract terms"]
+```
+
+- **Main Agent** coordinates the workspace. It can start or reuse threads, send follow-ups, inspect their transcripts, and combine their findings.
+- **Threads** are ongoing, interactive conversations. Users can open a thread and keep chatting after an assignment finishes. A thread doesn't automatically see the Main Agent's chat or sibling transcripts. The Main Agent supplies relevant instructions and can point it to shared resources.
+- **[Worker agents](/widget/agent/worker-agents)** handle smaller tasks for a thread. Their transcripts are read-only. Open them from the conversation that started them.
+
+<Note>
+Separate threads keep conversations focused. They aren't a privacy boundary against the Main Agent, which can inspect thread history. A workspace doesn't grant access to another user's connected apps.
+</Note>
+
+## Choose what to share
+
+**Workspace Context** is the shared collection for this workspace. Sharing an item makes it available to agents; it doesn't paste the full contents into every conversation.
+
+| Item | What happens |
+| --- | --- |
+| `WORKSPACE.md` | The Main Agent loads this memory automatically and can update it. Users can edit it, and threads can consult it for decisions and standing instructions. |
+| File uploaded in Workspace Context | The original is saved for the workspace. Agents can search the file or read its extracted text on demand. |
+| File attached in a chat | The attachment follows normal chat retention and stays local to that conversation. **Save to Workspace** creates a persistent copy while the original is available. Removing the copy leaves the chat attachment alone. |
+| Artifact created in a chat | **Publish to Workspace** shares the live artifact, including future edits. Other workspace agents can edit it. Unpublishing stops shared access without deleting the original or retracting content already seen. |
+
+For the launch example, put the confirmed launch date in `WORKSPACE.md`, save the brief once, and publish the pricing comparison when the email thread needs it. Leave draft versions in their original conversation.
+
+## What happens while a thread works?
+
+Delegated work can continue when the user closes the widget. A follow-up from the Main Agent appears in the thread with a **Main Agent** label. A running thread can pick it up between steps without interrupting a tool call or a response already being generated.
+
+When an assignment finishes, the Main Agent can surface a useful result without waiting for the user to send another message. Updates wait for an active Main Agent turn to finish. Routine back-and-forth in a thread doesn't trigger an update after every reply.
+
+- **New update** indicates an unread Main Agent update. Open the Main Agent conversation to read it.
+- **Approval required:** open the originating thread to review the action. A follow-up doesn't grant approval.
+- **API-created tasks** appear under [Background Tasks](/widget/agent/background-task-inbox), not in the workspace thread list.
+
+## Integration notes
+
+The Main Agent and each thread have distinct [session IDs](/widget/agent/session-management). Use the session ID for the conversation you intend to restore or send context to, not the workspace ID. [Pending Context](/widget/agent/pending-context) is for app events that accompany a later user turn, not for delegating work.
+
+The Main Agent starts with the model selected when your backend mints the widget token. Threads inherit its settings by default. See [how Agent Configs apply to workspaces](/widget/agent/agent-configs#how-workspaces-inherit-settings) for overrides and worker model selection.
