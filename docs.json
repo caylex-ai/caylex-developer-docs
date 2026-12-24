@@ -74,28 +74,38 @@
           {
             "group": "Embedded AI",
             "pages": [
-              "widget/overview",
               {
-                "group": "Agent Widget",
+                "group": "Getting Started",
                 "pages": [
                   "widget/agent/embed",
                   "widget/agent/ios",
-                  "widget/agent/programmatic-chat-turns",
-                  "widget/agent/background-task-inbox",
-                  "widget/agent/page-navigation",
-                  "widget/agent/props",
-                  "widget/agent/session-management",
-                  "widget/agent/pending-context",
-                  "widget/agent/auto-authentication",
+                  "widget/agent/layouts",
+                  "widget/agent/props"
+                ]
+              },
+              {
+                "group": "Agent Configuration",
+                "pages": [
+                  "widget/agent/agent-configs",
                   "widget/agent/model-selection",
                   "widget/agent/worker-agents"
                 ]
               },
               {
-                "group": "Permissions Widget",
+                "group": "Conversations & Workspaces",
                 "pages": [
-                  "widget/permissions/embed",
-                  "widget/permissions/props"
+                  "widget/agent/workspaces",
+                  "widget/agent/session-management",
+                  "widget/agent/background-task-inbox"
+                ]
+              },
+              {
+                "group": "Application Integration",
+                "pages": [
+                  "widget/agent/programmatic-chat-turns",
+                  "widget/agent/pending-context",
+                  "widget/agent/page-navigation",
+                  "widget/agent/auto-authentication"
                 ]
               }
             ]
@@ -310,6 +320,10 @@
     }
   },
   "redirects": [
+    {
+      "source": "/widget/overview",
+      "destination": "/widget/agent/embed"
+    },
     {
       "source": "/widget/session-management",
       "destination": "/widget/agent/session-management"

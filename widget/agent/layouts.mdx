@@ -1,0 +1,162 @@
+---
+title: "Layouts & Display Modes"
+description: "Fit the Agent Widget into a full page, a floating panel, or a compact voice dock."
+icon: "table-columns"
+---
+
+Start with the [working chat embed](/widget/agent/embed). The same token endpoint and refresh callback work in every layout. Your app controls the outer container; the widget controls the conversation inside it.
+
+## Full-page chat
+
+Set the widget's `height` and `width` to `"100%"` and give its container a defined height. For a standalone page, use `height: 100dvh`. For a page with a fixed header, subtract the header height, for example `height: calc(100dvh - 64px)`.
+
+In a flex or grid layout, give the chat's parent `min-height: 0` so the conversation scrolls inside the widget instead of expanding the page.
+
+## Floating popup
+
+Place the launcher in a root layout that stays mounted across client-side navigation. These examples mount chat on first open and hide the panel on close. Hiding the panel keeps the widget mounted; it doesn't stop work or sign the user out.
+
+Use this CSS with either example:
+
+```css
+.agent-launcher, .agent-panel {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 1000;
+}
+.agent-panel {
+  width: min(420px, calc(100vw - 32px));
+  height: min(600px, calc(100dvh - 32px));
+  border-radius: 16px;
+  background: white;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 15%);
+}
+.agent-panel:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+}
+.agent-panel > button { align-self: flex-end; margin: 8px; }
+.agent-body { flex: 1; min-height: 0; }
+```
+
+<Tabs>
+  <Tab title="React">
+    Reuse `AgentChat` from the [React example](/widget/agent/embed#embed-the-widget). Change its widget height to `"100%"` and add `enableCompactMode={false}` for this fixed panel.
+
+    ```tsx
+    "use client";
+
+    import { useState } from "react";
+    import { AgentChat } from "./AgentChat";
+
+    export function FloatingChat() {
+      const [state, setState] = useState<"initial" | "open" | "closed">("initial");
+      const open = state === "open";
+      return (
+        <>
+          <button className="agent-launcher" hidden={open} onClick={() => setState("open")}>
+            Open chat
+          </button>
+          {state !== "initial" && (
+            <section className="agent-panel" aria-label="Agent chat" hidden={!open}>
+              <button onClick={() => setState("closed")}>Close</button>
+              <div className="agent-body"><AgentChat /></div>
+            </section>
+          )}
+        </>
+      );
+    }
+    ```
+  </Tab>
+  <Tab title="Script tag">
+    Use the same `fetchWidgetToken` function from the [script-tag example](/widget/agent/embed#embed-the-widget). Replace the original container and automatic mount with this launcher. Load the bundle only once.
+
+    ```html
+    <button id="open-chat" class="agent-launcher">Open chat</button>
+    <section id="panel" class="agent-panel" aria-label="Agent chat" hidden>
+      <button id="close-chat">Close</button>
+      <div id="chat" class="agent-body"></div>
+    </section>
+    <script src="https://assets.caylex.ai/widgets/chat-widget.js"></script>
+    <script>
+      const panel = document.getElementById("panel");
+      const launcher = document.getElementById("open-chat");
+      const chat = document.getElementById("chat");
+      let started = false;
+
+      launcher.onclick = async () => {
+        panel.hidden = false;
+        launcher.hidden = true;
+        if (started) return;
+        started = true;
+        chat.textContent = "Loading chat…";
+        try {
+          const token = await fetchWidgetToken();
+          CaylexChat.render(chat, {
+            apiBaseUrl: "https://api.caylex.ai/api/v1/assistants/",
+            widgetToken: token,
+            refreshToken: fetchWidgetToken,
+            enableCompactMode: false,
+            height: "100%",
+            width: "100%",
+          });
+        } catch {
+          started = false;
+          chat.textContent = "Could not load chat. Close and reopen to retry.";
+        }
+      };
+      document.getElementById("close-chat").onclick = () => {
+        panel.hidden = true;
+        launcher.hidden = false;
+        launcher.focus();
+      };
+    </script>
+    ```
+  </Tab>
+</Tabs>
+
+## Compact mode
+
+Compact mode is enabled by default. **Collapse** changes the widget into a voice dock; **Close** hides the host panel. If your wrapper has a fixed height, header, or drag handles, it needs to respond to `onExpandedChange` or it will leave an empty panel around the dock.
+
+To support both sizes, remove `enableCompactMode: false` and use the callback to resize the wrapper. Keep any control you want available in compact mode, such as a close button, outside the hidden header.
+
+<CodeGroup>
+```tsx React
+// Inside the component that owns the panel, after the token is available.
+const [expanded, setExpanded] = useState(true);
+
+return (
+  <section
+    className="agent-panel"
+    style={expanded ? undefined : { height: "auto", width: "min(360px, 100vw - 32px)" }}
+  >
+    {expanded && <header>Assistant</header>}
+    <div className="agent-body">
+      <CaylexChatWidget
+        apiBaseUrl="https://api.caylex.ai/api/v1/assistants/"
+        widgetToken={token}
+        refreshToken={fetchWidgetToken}
+        width="100%"
+        height="100%"
+        compactWidth="100%"
+        onExpandedChange={setExpanded}
+      />
+    </div>
+  </section>
+);
+```
+```js Script tag
+// Include these options in CaylexChat.render(...).
+const compactOptions = {
+  compactWidth: "100%",
+  onExpandedChange: (expanded) => {
+    panel.style.width = expanded ? "" : "min(360px, 100vw - 32px)";
+    panel.style.height = expanded ? "" : "auto";
+  },
+};
+```
+</CodeGroup>
+
+To start collapsed, set `presentation` to `"compact"` and initialize the wrapper in its compact state. See [Widget Props](/widget/agent/props) for theme, background, and sizing options.

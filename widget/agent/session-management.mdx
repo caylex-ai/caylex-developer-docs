@@ -110,6 +110,12 @@ Your backend can send user turns to an existing widget session. See [Programmati
 
 To inform the agent about app activity without running it, queue [Pending Context](/widget/agent/pending-context) updates instead. They are delivered with the user's next message.
 
+## Workspace sessions
+
+An [Agent Workspace](/widget/agent/workspaces) groups several sessions. The Main Agent and every thread each have their own `sessionId`. To reopen a particular conversation, save its session ID from `onSessionChanged` and pass it as `initialSessionId`. A workspace ID is not a session ID.
+
+Opening a workspace thread for chat is different from opening an API-created task. Users can continue a thread directly, even after its original assignment finishes.
+
 ## Background Task Sessions
 
 The chat widget can also display [background agent tasks](/background-tasks/agent-tasks). When a user opens a background task or approval, `onSessionChanged` reports `sessionType: "background_task"`. When the user returns to an interactive chat, it reports `sessionType: "chat"`.
