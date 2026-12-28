@@ -216,6 +216,12 @@ When a widget request returns `401`, the widget calls `refreshToken`, uses the r
 3. Open **Connected Apps** and check the expected accounts. Try a read-only request against a connected service.
 4. Open the widget menu and find the conversation under **Chats**. In a signed-out browser, confirm your token route rejects the request.
 
+## Customize the controls
+
+In **Embedded AI → Agent Chat Widget → Features**, toggle controls to preview your layout, then copy the generated React or script snippet into your app. **Reset to Defaults** resets just the feature settings.
+
+If you're editing your integration directly, pass `features` to the widget (`0.1.56` or later). For example, `features: { workspaces: false, backgroundTasks: false }` keeps the Chats list but hides Workspaces and the Background Tasks tab. Omitted features stay enabled. See [Feature controls](/widget/agent/props#feature-controls) for both code examples and all options.
+
 ## Next steps
 
 - [Layouts & Display Modes](/widget/agent/layouts) — put chat in a floating panel or support compact mode.
@@ -230,7 +236,7 @@ When a widget request returns `401`, the widget calls `refreshToken`, uses the r
 For React, run `npm update @caylex/chat-widget` within your existing version range, or `npm install @caylex/chat-widget@latest` to upgrade to the latest release. The unversioned script URL follows the latest CDN release. To pin a release, use a versioned URL instead:
 
 ```html
-<script src="https://assets.caylex.ai/widgets/chat-widget@0.1.55.js"></script>
+<script src="https://assets.caylex.ai/widgets/chat-widget@0.1.56.js"></script>
 ```
 
 ## Troubleshooting
