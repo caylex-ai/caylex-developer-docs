@@ -55,23 +55,6 @@
             ]
           },
           {
-            "group": "Integration",
-            "pages": [
-              "integration/connecting",
-              "integration/openai-agents",
-              "integration/langchain",
-              {
-                "group": "Anthropic",
-                "pages": [
-                  "integration/claude-api",
-                  "integration/claude-api-skill",
-                  "integration/claude-sdk",
-                  "integration/claude-desktop"
-                ]
-              }
-            ]
-          },
-          {
             "group": "Embedded AI",
             "pages": [
               {
@@ -115,6 +98,23 @@
             "pages": [
               "background-tasks/agent-tasks",
               "background-tasks/data-sync"
+            ]
+          },
+          {
+            "group": "Integrate Your Agents",
+            "pages": [
+              "integration/connecting",
+              "integration/openai-agents",
+              "integration/langchain",
+              {
+                "group": "Anthropic",
+                "pages": [
+                  "integration/claude-api",
+                  "integration/claude-api-skill",
+                  "integration/claude-sdk",
+                  "integration/claude-desktop"
+                ]
+              }
             ]
           },
           {
