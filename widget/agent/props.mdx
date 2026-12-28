@@ -21,11 +21,14 @@ All props are optional unless noted. `apiBaseUrl` and `widgetToken` are required
 | `height` | `600px` | Widget container height |
 | `width` | `100%` | Widget container width |
 | `borderRadius` | `12` | Border radius of the widget card, in pixels |
-| `presentation` | `full` | Initial presentation (`full` or `compact`) |
-| `enableCompactMode` | `true` | Allow users to switch between full and compact presentations |
-| `compactWidth` | `360px` | Widget width while compact |
+| `features` | All enabled | Choose which [widget controls](#feature-controls) users see. Requires `0.1.56` or later. |
+| `presentation` | `full` | Initial presentation (`full` or `compact`). See [Compact mode](/widget/agent/layouts#compact-mode). |
+| `compactWidth` | `360px` | Width of the compact dock as a CSS length or number of pixels |
+| `compactComposerDefaultOpen` | `true` | Show the text field when the dock first opens. Users can toggle it with the keyboard button. |
+| `compactPlaceholder` | `Ask anything…` | Placeholder for the compact text field |
+| `enableCompactMode` | `true` | Legacy option. Prefer `features.compactMode`. |
 | `showToolCallDetails` | `false` | Allow expanding tool call cards to show JSON details |
-| `showServersButton` | `true` | Show a Connected Services button in the header |
+| `showServersButton` | `true` | Legacy option. Prefer `features.connectedApps`. |
 | `enableExternalSessionSync` | `false` | Poll for turns sent through the programmatic session-message API. See [Programmatic Chat Turns](/widget/agent/programmatic-chat-turns). |
 | `externalSessionSyncIntervalMs` | `5000` | External session polling interval in milliseconds; minimum `1000` |
 | `navigablePages` | — | Effective site map, usually fetched from your backend, that enables agent-driven page navigation |
@@ -45,6 +48,51 @@ All props are optional unless noted. `apiBaseUrl` and `widgetToken` are required
 
 <Note>
 The current widget prop is still named `agentInstanceId` for compatibility. It refers to the Caylex navigator instance.
+</Note>
+
+## Feature controls
+
+Starting in `0.1.56`, pass a `features` object to the React component or `CaylexChat.render`. Every feature defaults to `true`, so list only the controls you want to hide. For example, if your app already manages connections and settings, hide those buttons but keep chat history:
+
+<CodeGroup>
+```tsx React
+<CaylexChatWidget
+  apiBaseUrl="https://api.caylex.ai/api/v1/assistants/"
+  widgetToken={token}
+  refreshToken={refreshToken}
+  features={{ connectedApps: false, settings: false }}
+/>
+```
+```js Script tag
+window.CaylexChat.render(document.getElementById("caylex-chat"), {
+  apiBaseUrl: "https://api.caylex.ai/api/v1/assistants/",
+  widgetToken: token,
+  refreshToken,
+  features: { connectedApps: false, settings: false },
+});
+```
+</CodeGroup>
+
+| Key in `features` | What `false` hides or disables |
+| --- | --- |
+| `connectedApps` | Connected Apps button |
+| `settings` | Agent Settings gear |
+| `newChat` | New chat (+) button |
+| `chatHistory` | Menu button that opens Chats and Background Tasks, including access to Workspaces from the menu |
+| `workspaces` | [Workspaces](/widget/agent/workspaces) section in Chats |
+| `backgroundTasks` | Background Tasks tab and its notifications |
+| `fileAttachments` | File picker, drag-and-drop, and file paste in the full chat composer |
+| `voiceMode` | Live voice conversations |
+| `speechToText` | Microphone dictation into the text field |
+| `readAloud` | Playback of assistant replies |
+| `messageCopy` | Copy actions on messages |
+| `compactMode` | Collapse button and compact presentation, even if `presentation` is `"compact"` |
+| `expandChat` | Manual expansion from the dock. Approvals and reviews can still open full chat. |
+
+`features.connectedApps` and `features.compactMode` take precedence over `showServersButton` and `enableCompactMode`, respectively.
+
+<Note>
+These controls change the UI, not API authorization or tool permissions. Hiding chat history does not stop the widget from restoring a previous session. To start fresh, pass `null` for `initialSessionId`. To reopen a specific chat, pass its [session ID](/widget/agent/session-management).
 </Note>
 
 ## Frosted background

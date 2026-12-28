@@ -8,7 +8,7 @@ Use a regular chat for a one-off question. Use a **workspace** when a user wants
 
 For example, a product manager can research competitors and draft a launch email in separate threads. Both threads can read the same launch brief without the user attaching it twice.
 
-The [chat widget](/widget/agent/embed) includes Workspaces in **Chats**. There is no extra initialization prop. If your app pins an older widget, [update the widget](/widget/agent/embed#updating-widgets) to `0.1.55` or later.
+The [chat widget](/widget/agent/embed) includes Workspaces in **Chats** by default from `0.1.55` onward. [Update the widget](/widget/agent/embed#updating-widgets) to `0.1.56` or later to hide just this section with `features: { workspaces: false }`. If you want users to open Workspaces from the menu, leave both `chatHistory` and `workspaces` enabled. See [Feature controls](/widget/agent/props#feature-controls).
 
 ## Try a workspace
 
